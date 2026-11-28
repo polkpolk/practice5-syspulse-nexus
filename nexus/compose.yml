@@ -1,0 +1,19 @@
+name: practice5
+services:
+  nexus:
+    image: sonatype/nexus3:3.98.3-ubi
+    container_name: practice5-nexus
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: "-Xms1024m -Xmx1536m -XX:MaxDirectMemorySize=1536m"
+    volumes:
+      - nexus-data:/nexus-data
+    networks:
+      - practice5
+volumes:
+  nexus-data:
+    name: practice5-nexus-data
+networks:
+  practice5:
+    name: practice5-network

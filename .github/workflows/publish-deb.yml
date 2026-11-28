@@ -1,0 +1,48 @@
+name: Build and publish SysPulse to Nexus
+on:
+  push:
+    branches: [release]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: practice5-syspulse-release
+  cancel-in-progress: false
+jobs:
+  publish-deb:
+    if: github.ref == 'refs/heads/release'
+    runs-on: [self-hosted, Windows, X64, practice5-syspulse]
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          docker run --rm --name practice5-build --network none --mount "type=bind,source=$pwd,target=/src" -w /src golang:1.21.13-bookworm bash scripts/build.sh
+      - name: Package
+        run: |
+          docker run --rm --name practice5-package --network none --mount "type=bind,source=$pwd,target=/src" -w /src golang:1.21.13-bookworm bash scripts/package.sh
+      - name: Publish
+        env:
+          NEXUS_HOST: ${{ secrets.NEXUS_HOST }}
+          NEXUS_USER: ${{ secrets.NEXUS_USER }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: ./scripts/publish.ps1
+      - name: Verify
+        env:
+          NEXUS_USER: ${{ secrets.NEXUS_USER }}
+          NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+        run: |
+          docker run --rm --name practice5-verify --network practice5-network --mount "type=bind,source=$pwd,target=/src,readonly" -e NEXUS_USER -e NEXUS_PASSWORD ubuntu:22.04 bash /src/scripts/verify.sh
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: syspulse-deb
+          path: dist/*.deb
+          retention-days: 7
+          if-no-files-found: error

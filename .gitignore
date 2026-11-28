@@ -1,0 +1,11 @@
+/dist/
+/build/
+/private/
+/runner/
+/logs/
+/temp/
+.env*
+*.deb
+*.pem
+*.key
+*.pfx
